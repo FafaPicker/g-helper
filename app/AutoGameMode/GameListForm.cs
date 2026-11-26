@@ -12,9 +12,21 @@ internal sealed class GameListForm : RForm
     private readonly StringComparer gameNameComparer = StringComparer.Create(CultureInfo.GetCultureInfo("zh-CN"), true);
     private bool sorting;
 
+    protected override CreateParams CreateParams
+    {
+        get
+        {
+            var parms = base.CreateParams;
+            // RForm clears WS_CLIPCHILDREN for fixed-size dialogs, which causes overpainting when resized.
+            parms.Style |= 0x02000000;
+            return parms;
+        }
+    }
+
     public GameListForm(AutoGameModeController controller)
     {
         SuspendLayout();
+        DoubleBuffered = true;
         this.controller = controller;
         games = new BindingList<GameEntry>(controller.Games.Select(game => new GameEntry
         {
@@ -32,16 +44,20 @@ internal sealed class GameListForm : RForm
         AutoScaleMode = AutoScaleMode.Dpi;
         Font = SystemFonts.MessageBoxFont;
         var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(12), ColumnCount = 1, RowCount = 3 };
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        layout.Controls.Add(new Label
+        var hint = new Label
         {
             Text = "切换方式：按游戏指定档位。请选择实际游戏进程；LOL 请在进入对局后添加，勿选客户端或启动器。\n无游戏运行时静音；多游戏取最高档。升档立即执行，降档等待 5 秒。",
             AutoSize = true,
-            MaximumSize = new Size(720, 0),
+            Dock = DockStyle.Top,
             Margin = new Padding(0, 0, 0, 10)
-        }, 0, 0);
+        };
+        layout.ClientSizeChanged += (_, _) =>
+            hint.MaximumSize = new Size(Math.Max(100, layout.ClientSize.Width - layout.Padding.Horizontal), 0);
+        layout.Controls.Add(hint, 0, 0);
 
         grid.Dock = DockStyle.Fill;
         grid.AutoGenerateColumns = false;
@@ -83,7 +99,7 @@ internal sealed class GameListForm : RForm
         SortGames();
         layout.Controls.Add(grid, 0, 1);
 
-        var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, Margin = new Padding(0, 10, 0, 0) };
+        var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Margin = new Padding(0, 10, 0, 0) };
         var addFile = new Button { Text = "选择 exe", AutoSize = true };
         var addProcess = new Button { Text = "从运行进程选择", AutoSize = true };
         var remove = new Button { Text = "移除", AutoSize = true };

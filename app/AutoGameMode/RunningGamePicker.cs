@@ -19,9 +19,21 @@ internal sealed class RunningGamePicker : RForm
 
     public GameEntry? SelectedGame => list.SelectedItems.Count == 1 ? (GameEntry)list.SelectedItems[0].Tag : null;
 
+    protected override CreateParams CreateParams
+    {
+        get
+        {
+            var parms = base.CreateParams;
+            // RForm clears WS_CLIPCHILDREN for fixed-size dialogs, which causes overpainting when resized.
+            parms.Style |= 0x02000000;
+            return parms;
+        }
+    }
+
     public RunningGamePicker()
     {
         SuspendLayout();
+        DoubleBuffered = true;
         Text = "选择实际游戏进程";
         ClientSize = new Size(740, 420);
         MinimumSize = new Size(560, 300);
@@ -30,6 +42,7 @@ internal sealed class RunningGamePicker : RForm
         AutoScaleDimensions = new SizeF(96F, 96F);
         AutoScaleMode = AutoScaleMode.Dpi;
         var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(12), ColumnCount = 1, RowCount = 4 };
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -44,7 +57,7 @@ internal sealed class RunningGamePicker : RForm
         list.AccessibleName = "运行进程列表";
         list.Columns.Add("进程", 190);
         list.Columns.Add("程序路径", 510);
-        var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, FlowDirection = FlowDirection.RightToLeft };
+        var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, FlowDirection = FlowDirection.RightToLeft };
         var select = new Button { Text = "添加", AutoSize = true, Enabled = false, DialogResult = DialogResult.OK };
         var cancel = new Button { Text = "取消", AutoSize = true, DialogResult = DialogResult.Cancel };
         footer.Controls.AddRange(new Control[] { select, cancel });
@@ -67,8 +80,17 @@ internal sealed class RunningGamePicker : RForm
         };
         list.Resize += (_, _) =>
         {
-            list.Columns[0].Width = (int)(180 * DeviceDpi / 96f);
-            list.Columns[1].Width = Math.Max(100, list.ClientSize.Width - list.Columns[0].Width - SystemInformation.VerticalScrollBarWidth - 4);
+            if (list.Columns.Count < 2 || list.ClientSize.Width <= 0) return;
+            int processWidth = (int)(180 * DeviceDpi / 96f);
+            int pathWidth = Math.Max(100, list.ClientSize.Width - processWidth - SystemInformation.VerticalScrollBarWidth - 4);
+            if (list.Columns[0].Width == processWidth && list.Columns[1].Width == pathWidth) return;
+            list.BeginUpdate();
+            try
+            {
+                list.Columns[0].Width = processWidth;
+                list.Columns[1].Width = pathWidth;
+            }
+            finally { list.EndUpdate(); }
         };
         Shown += (_, _) =>
         {

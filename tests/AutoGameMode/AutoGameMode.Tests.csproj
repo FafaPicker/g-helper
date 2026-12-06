@@ -11,5 +11,6 @@
     <Compile Include="../../app/AutoGameMode/GameEntry.cs" Link="GameEntry.cs" />
     <Compile Include="../../app/AutoGameMode/GameProcessPath.cs" Link="GameProcessPath.cs" />
     <Compile Include="../../app/AutoGameMode/GameProcessTracker.cs" Link="GameProcessTracker.cs" />
+    <Compile Include="../../app/AutoGameMode/SystemCpuLoadMonitor.cs" Link="SystemCpuLoadMonitor.cs" />
   </ItemGroup>
 </Project>

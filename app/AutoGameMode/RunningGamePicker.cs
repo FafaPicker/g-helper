@@ -160,21 +160,55 @@ internal sealed class RunningGamePicker : RForm
 
     private void FilterEntries()
     {
-        string selectedPath = SelectedGame?.ExecutablePath;
         string query = search.Text.Trim();
+        var filtered = entries.Where(entry => entry.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+            entry.ExecutablePath.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        if (IsListUnchanged(filtered)) return;
+
+        string? selectedPath = SelectedGame?.ExecutablePath;
+        var currentTop = list.TopItem;
+        string? topPath = (currentTop?.Tag as GameEntry)?.ExecutablePath;
+        int topIndex = currentTop?.Index ?? -1;
+
+        ListViewItem? topTarget = null;
         list.BeginUpdate();
         try
         {
             list.Items.Clear();
-            foreach (var entry in entries.Where(entry => entry.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                entry.ExecutablePath.Contains(query, StringComparison.OrdinalIgnoreCase)))
+            foreach (var entry in filtered)
             {
                 var item = new ListViewItem(entry.Name) { Tag = entry };
                 item.SubItems.Add(entry.ExecutablePath);
                 list.Items.Add(item);
                 if (string.Equals(selectedPath, entry.ExecutablePath, StringComparison.OrdinalIgnoreCase)) item.Selected = true;
+                if (topPath != null && string.Equals(topPath, entry.ExecutablePath, StringComparison.OrdinalIgnoreCase)) topTarget = item;
             }
+            if (topTarget == null && topIndex >= 0 && list.Items.Count > 0)
+            {
+                topTarget = list.Items[Math.Min(topIndex, list.Items.Count - 1)];
+            }
+            if (topTarget != null) list.TopItem = topTarget;
         }
         finally { list.EndUpdate(); }
+
+        // WinForms ListView may reset the scroll position during EndUpdate; enforce it once more.
+        if (topTarget != null && list.TopItem != topTarget) list.TopItem = topTarget;
+    }
+
+    private bool IsListUnchanged(List<GameEntry> filtered)
+    {
+        if (list.Items.Count != filtered.Count) return false;
+        for (int i = 0; i < filtered.Count; i++)
+        {
+            var existing = list.Items[i].Tag as GameEntry;
+            if (existing == null ||
+                !string.Equals(existing.ExecutablePath, filtered[i].ExecutablePath, StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(existing.Name, filtered[i].Name, StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+        return true;
     }
 }

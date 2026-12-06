@@ -13,6 +13,7 @@ internal sealed class AutoGameModeController : IDisposable
     private readonly GameModeState state = new();
     private readonly IGameModePolicy policy = new PerGameModePolicy();
     private readonly GameProcessTracker processTracker = new();
+    private readonly SystemCpuLoadMonitor cpuLoadMonitor = new();
     private readonly System.Windows.Forms.Timer exitTimer = new() { Interval = 5000 };
     private ManagementEventWatcher? startWatcher;
     private int subscriptionVersion;
@@ -145,14 +146,22 @@ internal sealed class AutoGameModeController : IDisposable
             return;
         }
         var currentMode = (GamePerformanceMode)Modes.GetCurrentBase();
-        var targetMode = state.Evaluate(policy.Evaluate(runningGames), currentMode, DateTimeOffset.UtcNow, immediate);
+        var now = DateTimeOffset.UtcNow;
+        double? cpuLoad = state.SwitchAt != null ? cpuLoadMonitor.Sample() : null;
+        var targetMode = state.Evaluate(policy.Evaluate(runningGames), currentMode, now, immediate, cpuLoad);
         if (targetMode == null)
         {
+            // Capture an initial baseline when entering downgrade wait so the first post-cooldown check has a valid sample.
+            if (cpuLoad == null) cpuLoadMonitor.Sample();
             exitTimer.Stop();
-            exitTimer.Interval = Math.Max(1, (int)Math.Ceiling((state.SwitchAt.Value - DateTimeOffset.UtcNow).TotalMilliseconds));
+            exitTimer.Interval = Math.Max(1, (int)Math.Ceiling((state.SwitchAt.Value - now).TotalMilliseconds));
             exitTimer.Start();
             if (!reapply) return;
             targetMode = currentMode;
+        }
+        else
+        {
+            cpuLoadMonitor.Reset();
         }
 
         if (state.SwitchAt == null) exitTimer.Stop();
@@ -216,6 +225,7 @@ internal sealed class AutoGameModeController : IDisposable
     {
         subscriptionVersion++;
         exitTimer.Stop();
+        cpuLoadMonitor.Reset();
         startWatcher?.Dispose();
         processTracker.Clear();
         startWatcher = null;

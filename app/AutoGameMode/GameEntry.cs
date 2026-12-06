@@ -56,6 +56,9 @@ internal sealed class GameEntry
                 }
             }
         }
-        return entries.Values.OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        return entries.Values
+            .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(entry => entry.ExecutablePath, StringComparer.OrdinalIgnoreCase)
+            .ToList();
     }
 }

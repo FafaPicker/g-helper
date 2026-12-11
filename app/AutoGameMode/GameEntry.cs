@@ -22,14 +22,6 @@ internal sealed class GameEntry
     [JsonIgnore]
     public string ProcessName => Path.GetFileNameWithoutExtension(ExecutablePath);
 
-    public static bool IsLauncher(string path)
-    {
-        return Path.GetFileName(path).ToLowerInvariant() is
-            "steam.exe" or "steamwebhelper.exe" or "wegame.exe" or "tgp.exe" or
-            "leagueclient.exe" or "leagueclientux.exe" or "leagueclientuxrender.exe" or
-            "riotclientservices.exe" or "riotclientux.exe" or "riotclientuxrender.exe";
-    }
-
     public static List<GameEntry> GetRunningExecutables()
     {
         var entries = new Dictionary<string, GameEntry>(StringComparer.OrdinalIgnoreCase);
@@ -43,7 +35,7 @@ internal sealed class GameEntry
                 {
                     if (process.SessionId != sessionId) continue;
                     string path = GameProcessPath.Read(process);
-                    if (string.IsNullOrEmpty(path) || IsLauncher(path)) continue;
+                    if (string.IsNullOrEmpty(path)) continue;
                     entries.TryAdd(path, new GameEntry
                     {
                         Name = process.ProcessName,

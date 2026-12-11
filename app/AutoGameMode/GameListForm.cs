@@ -50,7 +50,7 @@ internal sealed class GameListForm : RForm
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         var hint = new Label
         {
-            Text = "切换方式：按游戏指定档位。请选择实际游戏进程；LOL 请在进入对局后添加，勿选客户端或启动器。\n无游戏运行时静音；多游戏取最高档。升档立即执行，降档等待 5 秒。",
+            Text = "切换方式：按程序指定档位。\n无已启用程序运行时静音；多程序取最高档。升档立即执行，降档等待 5 秒。",
             AutoSize = true,
             Dock = DockStyle.Top,
             Margin = new Padding(0, 0, 0, 10)
@@ -181,12 +181,6 @@ internal sealed class GameListForm : RForm
 
     private void AddGame(GameEntry game)
     {
-        if (GameEntry.IsLauncher(game.ExecutablePath))
-        {
-            MessageBox.Show(this, "这是启动器或 LOL 客户端。请进入游戏后选择实际游戏进程。", "选择游戏",
-                MessageBoxButtons.OK, MessageBoxIcon.Information);
-            return;
-        }
         var existing = games.FirstOrDefault(entry => string.Equals(entry.ExecutablePath, game.ExecutablePath, StringComparison.OrdinalIgnoreCase));
         if (existing != null)
         {

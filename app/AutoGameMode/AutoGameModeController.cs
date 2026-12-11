@@ -88,7 +88,7 @@ internal sealed class AutoGameModeController : IDisposable
 
     private void StartWatching()
     {
-        var names = Games.Where(game => game.Enabled && !GameEntry.IsLauncher(game.ExecutablePath))
+        var names = Games.Where(game => game.Enabled)
             .Select(game => Path.GetFileName(game.ExecutablePath))
             .Where(name => !string.IsNullOrEmpty(name))
             .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -178,7 +178,7 @@ internal sealed class AutoGameModeController : IDisposable
     {
         bool unreadableProcess = false;
         var runningGames = new List<GameEntry>();
-        foreach (var group in Games.Where(game => game.Enabled && !GameEntry.IsLauncher(game.ExecutablePath))
+        foreach (var group in Games.Where(game => game.Enabled)
             .GroupBy(game => game.ProcessName, StringComparer.OrdinalIgnoreCase))
         {
             if (string.IsNullOrEmpty(group.Key)) continue;

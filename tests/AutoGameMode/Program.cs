@@ -56,12 +56,7 @@ state.Reset();
 if (state.SwitchAt != null || state.Evaluate(turbo, silent, now, immediate: true) != turbo)
     throw new Exception("Re-enabling must discard pending work and inspect current games.");
 
-foreach (string launcher in new[] { "WeGame.exe", "LeagueClient.exe", "LeagueClientUx.exe", "steam.exe" })
-    if (!GameEntry.IsLauncher(launcher)) throw new Exception("Launcher must not trigger turbo: " + launcher);
-if (GameEntry.IsLauncher("League of Legends.exe"))
-    throw new Exception("The actual LOL game must remain selectable.");
-
-Console.WriteLine("PASS: initial check, immediate turbo, delayed silent, cancellation, re-enable and launcher exclusions.");
+Console.WriteLine("PASS: initial check, immediate turbo, delayed silent, cancellation and re-enable.");
 
 var cpuMonitor = new SystemCpuLoadMonitor();
 if (cpuMonitor.Sample() != null)
